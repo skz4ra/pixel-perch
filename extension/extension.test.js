@@ -9,13 +9,13 @@ const { PassThrough } = require('node:stream');
 const source = fs.readFileSync(__dirname + '/extension.js', 'utf8');
 const key = 'pixelPerch.horizontalOffset';
 
-function host(platform, arch, appName = 'iDev') {
+function host(platform, arch, appName = 'iDev', extra = {}) {
     const calls = [], subscriptions = [], warnings = [], saved = [];
     let focus, change, offset = -80, handler, read, file, answer, stored;
     const prompts = [];
     const vscode = {
         ConfigurationTarget: { Global: 1 },
-        env: { appName, uriScheme: appName.toLowerCase() },
+        env: { appName, uriScheme: extra.uriScheme ?? appName.toLowerCase(), appRoot: extra.appRoot },
         commands: { registerCommand(id, fn) {
             assert.equal(id, 'pixelPerch.import'); read = fn; return { dispose() {} };
         } },
@@ -52,7 +52,7 @@ function host(platform, arch, appName = 'iDev') {
         }
     };
     const mod = { exports: {} };
-    vm.runInNewContext(source, { Buffer, URLSearchParams, module: mod, process: { platform, arch, env: { HOME: '/home', SystemRoot: 'C:\\Windows' } },
+    vm.runInNewContext(source, { Buffer, URLSearchParams, module: mod, process: { platform, arch, execPath: extra.execPath, env: { HOME: '/home', SystemRoot: 'C:\\Windows' } },
         require: id => modules[id] || require(id) });
     mod.exports.activate({ subscriptions, globalState: {
         get() { return stored; }, update(key, value) { stored = value; }
@@ -140,8 +140,25 @@ test('a finished drag is saved as the user offset; junk lines are ignored', asyn
     h.dispose();
 });
 
+test('VS Code runs the helper and names its own app', () => {
+    const mac = host('darwin', 'arm64', 'Visual Studio Code', {
+        uriScheme: 'vscode', appRoot: '/Applications/Visual Studio Code.app/Contents/Resources/app' });
+    mac.focus(true);
+    assert.deepEqual([...mac.calls[0].args], ['--offset', '-80', '--app', '/Applications/Visual Studio Code.app']);
+    const win = host('win32', 'x64', 'Visual Studio Code', {
+        uriScheme: 'vscode-insiders', execPath: 'C:\\Users\\a\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\Code - Insiders.exe' });
+    win.focus(true);
+    assert.deepEqual([...win.calls[0].args], ['--offset', '-80', '--app', 'Code - Insiders.exe']);
+    // Without a recognizable app location the helper keeps its iDev default.
+    const odd = host('darwin', 'arm64', 'Visual Studio Code', { uriScheme: 'vscode', appRoot: '/opt/code/resources/app' });
+    odd.focus(true);
+    assert.deepEqual([...odd.calls[0].args], ['--offset', '-80']);
+    for (const h of [mac, win, odd]) h.dispose();
+});
+
 test('no helper in another editor or unsupported OS', () => {
-    for (const h of [host('linux', 'x64'), host('win32', 'ia32'), host('darwin', 'arm64', 'Code')]) {
+    for (const h of [host('linux', 'x64'), host('win32', 'ia32'), host('darwin', 'arm64', 'Code'),
+                     host('darwin', 'arm64', 'Cursor', { uriScheme: 'cursor' })]) {
         h.focus(true); assert.equal(h.calls.length, 0);
     }
 });

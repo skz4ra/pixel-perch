@@ -51,7 +51,7 @@ with sync_playwright() as pw, TemporaryDirectory() as temp:
         page.click('#profile-close')
         if '/adopt?' in href:
             uri = urlsplit(href)
-            assert (uri.scheme,uri.netloc,uri.path)==('idev','skz4ra.pixel-perch','/adopt')
+            assert (uri.scheme,uri.netloc,uri.path)==('vscode','skz4ra.pixel-perch','/adopt')
             args = parse_qs(uri.query)
             assert bytes.fromhex(args['name'][0]).decode()==pet['name']
             art = args['art'][0]
@@ -107,7 +107,7 @@ with sync_playwright() as pw, TemporaryDirectory() as temp:
     expect(a.locator('dialog[open]')).to_have_count(0)
     expect(a.locator('#actors button')).to_have_count(3)
     inspect(a,'年糕')
-    expect(a.locator('#work')).to_contain_text('带去 iDev')
+    expect(a.locator('#work')).to_contain_text('带去 VS Code')
     assert traits(a)==original
     expect(a.locator('#keep-companion')).to_be_hidden()
     expect(a.locator('#work')).to_be_visible()
@@ -166,7 +166,7 @@ with sync_playwright() as pw, TemporaryDirectory() as temp:
     expect(a.locator('#studio-note')).to_contain_text('预览已生成')
     a.fill('#nickname','画里来'); a.click('#adopt'); a.reload()
     inspect(a,'画里来')
-    assert a.get_attribute('#work','href')=='idev://skz4ra.pixel-perch/import'
+    assert a.get_attribute('#work','href')=='vscode://skz4ra.pixel-perch/import'
     assert len(transfer(a)['pixels'])==4096
     assert 'data:' not in a.evaluate('(key) => localStorage.getItem(key)',KEY)
 
@@ -279,7 +279,7 @@ with sync_playwright() as pw, TemporaryDirectory() as temp:
         if label: expect(badge).to_contain_text(label)
         else: expect(badge).to_be_hidden()
         if kind == 'pig':
-            # 桃桃 is a regular resident that can be kept and taken to iDev like the others.
+            # 桃桃 is a regular resident that can be kept and taken to VS Code like the others.
             b.click('#keep-companion')
             inspect(b,'桃桃')
             assert len(transfer(b)['pixels'])==4096

@@ -34,7 +34,7 @@ typedef struct {
 } Placement;
 static SRWLOCK lock = SRWLOCK_INIT;
 static Placement current;
-static Box measured;
+static Box measured; // Actual editor, not the expanded area used to place the pet.
 static Runway measuredSpace;
 static LONG measuredOffset;
 
@@ -48,7 +48,10 @@ static void clearAnchor(void) {
     release(&host);
 }
 
-static BOOL isIDev(HWND window) {
+// The editor hosting the extension: iDev unless the extension names its own program file.
+static WCHAR hostExe[130] = L"iDev.exe";
+
+static BOOL isHost(HWND window) {
     DWORD pid = 0;
     if (!window || !IsWindowVisible(window) || IsIconic(window)) return FALSE;
     GetWindowThreadProcessId(window, &pid);
@@ -59,7 +62,7 @@ static BOOL isIDev(HWND window) {
     BOOL ok = QueryFullProcessImageNameW(process, 0, path, &size);
     CloseHandle(process);
     const WCHAR *name = ok ? wcsrchr(path, L'\\') : NULL;
-    return name && !_wcsicmp(name + 1, L"iDev.exe");
+    return name && !_wcsicmp(name + 1, hostExe);
 }
 
 static BOOL frameOf(Element *node, Box *box) {
@@ -72,16 +75,34 @@ static BOOL frameOf(Element *node, Box *box) {
 static enum Reading hitTest(HWND owner, POINT p, BOOL findEditor) {
     HWND under = WindowFromPoint(p);
     if (!under || GetAncestor(under, GA_ROOT) != owner) return MISSED;
-    Element *node = NULL, *candidate = NULL;
+    Element *node = NULL, *candidate = NULL, *chat = NULL;
     if (FAILED(IUIAutomation_ElementFromPoint(automation, p, &node))) return MISSED;
-    for (int depth = 0; node && depth < 20; ++depth) {
+    for (int depth = 0; node && depth < 24; ++depth) {
         BSTR classes = NULL;
         IUIAutomationElement_get_CurrentClassName(node, &classes);
         if (coversComposer(classes)) {
             SysFreeString(classes);
             release(&candidate);
+            release(&chat);
             release(&node);
             return COVERED;
+        }
+        if (findEditor && !chat && chatBox(classes)) {
+            chat = node;
+            IUIAutomationElement_AddRef(chat);
+        }
+        if (findEditor && chat && chatHost(classes)) {
+            Box box;
+            BOOL inside = frameOf(chat, &box) && p.x >= box.left && p.x < box.right && p.y >= box.top && p.y < box.bottom;
+            SysFreeString(classes);
+            if (inside) {
+                clearAnchor();
+                border = chat;
+                host = node;
+                release(&candidate);
+                return FOUND;
+            }
+            break;
         }
         if (findEditor && !candidate && token(classes, L"cursor-text") && token(classes, L"border-2")) {
             candidate = node;
@@ -98,6 +119,7 @@ static enum Reading hitTest(HWND owner, POINT p, BOOL findEditor) {
                 IUIAutomationElement_AddRef(border);
                 IUIAutomationElement_AddRef(host);
                 release(&candidate);
+                release(&chat);
                 release(&node);
                 return FOUND;
             }
@@ -111,6 +133,7 @@ static enum Reading hitTest(HWND owner, POINT p, BOOL findEditor) {
                 clearAnchor();
                 border = candidate;
                 host = node;
+                release(&chat);
                 return FOUND;
             }
             break;
@@ -125,11 +148,14 @@ static enum Reading hitTest(HWND owner, POINT p, BOOL findEditor) {
         node = parent;
     }
     release(&candidate);
+    release(&chat);
     release(&node);
     return MISSED;
 }
 
-static BOOL hasCodeEditor(Element *node, int depth, int *budget) {
+static int codeEditor(const wchar_t *classes) { return tokenPrefix(classes, L"messageInput_"); }
+
+static BOOL hasCodeEditor(Element *node, int depth, int *budget, int (*match)(const wchar_t *)) {
     if (depth > 4 || --*budget < 0) return FALSE;
     Element *child = NULL;
     if (FAILED(IUIAutomationTreeWalker_GetFirstChildElement(walker, node, &child))) return FALSE;
@@ -137,10 +163,10 @@ static BOOL hasCodeEditor(Element *node, int depth, int *budget) {
         if (--*budget < 0) { release(&child); return FALSE; }
         BSTR classes = NULL;
         IUIAutomationElement_get_CurrentClassName(child, &classes);
-        BOOL editor = tokenPrefix(classes, L"messageInput_");
+        BOOL editor = match(classes);
         SysFreeString(classes);
         if (editor) { release(&child); return TRUE; }
-        if (hasCodeEditor(child, depth + 1, budget)) { release(&child); return TRUE; }
+        if (hasCodeEditor(child, depth + 1, budget, match)) { release(&child); return TRUE; }
         Element *next = NULL;
         HRESULT hr = IUIAutomationTreeWalker_GetNextSiblingElement(walker, child, &next);
         release(&child);
@@ -153,11 +179,11 @@ static BOOL hasCodeEditor(Element *node, int depth, int *budget) {
 static BOOL hasEditor(void) {
     BSTR classes = NULL;
     IUIAutomationElement_get_CurrentClassName(border, &classes);
-    BOOL code = tokenPrefix(classes, L"inputContainer_");
+    BOOL code = tokenPrefix(classes, L"inputContainer_"), vscode = chatBox(classes);
     SysFreeString(classes);
-    if (code) {
+    if (code || vscode) {
         int budget = 64;
-        return hasCodeEditor(border, 0, &budget);
+        return hasCodeEditor(border, 0, &budget, vscode ? chatEditor : codeEditor);
     }
     Element *child = NULL;
     IUIAutomationTreeWalker_GetFirstChildElement(walker, border, &child);
@@ -177,6 +203,31 @@ static BOOL hasEditor(void) {
 }
 
 typedef struct { Box band, blocks[48]; int visited, count; } Toolbar;
+
+// The host's direct children that are visible layers of the VS Code input stack.
+static int raiseOverStack(Box box) {
+    Box layers[16];
+    int count = 0;
+    Element *child = NULL;
+    if (FAILED(IUIAutomationTreeWalker_GetFirstChildElement(walker, host, &child))) return box.top;
+    while (child && count < (int)ARRAYSIZE(layers)) {
+        BSTR classes = NULL;
+        IUIAutomationElement_get_CurrentClassName(child, &classes);
+        BOOL skip = token(classes, L"hidden") || token(classes, L"chat-pet-overlay");
+        SysFreeString(classes);
+        BOOL offscreen = FALSE;
+        Box b;
+        if (!skip && SUCCEEDED(IUIAutomationElement_get_CurrentIsOffscreen(child, &offscreen)) && !offscreen &&
+            frameOf(child, &b)) layers[count++] = b;
+        Element *next = NULL;
+        HRESULT hr = IUIAutomationTreeWalker_GetNextSiblingElement(walker, child, &next);
+        release(&child);
+        if (FAILED(hr)) break;
+        child = next;
+    }
+    release(&child);
+    return stackTop(box, layers, count);
+}
 
 static BOOL collect(Element *parent, int depth, Toolbar *bar) {
     Element *child = NULL;
@@ -211,6 +262,12 @@ static enum Reading measure(RECT win, int dpi, Box *out) {
     if (hidden || box.bottom <= box.top || box.right <= box.left || container.bottom <= box.top ||
         container.top >= box.bottom || container.right <= box.left || container.left >= box.right) return UNAVAILABLE;
     if (!hasEditor()) return MISSED;
+    const Box input = box;
+    BSTR kind = NULL;
+    IUIAutomationElement_get_CurrentClassName(host, &kind);
+    BOOL vscode = chatHost(kind);
+    SysFreeString(kind);
+    if (vscode) box.top = raiseOverStack(box);
     Toolbar bar = {.band = {box.left, box.top - px(38, dpi), box.right, box.top}};
     if (!collect(host, 0, &bar)) return MISSED;
     BSTR classes = NULL;
@@ -218,7 +275,7 @@ static enum Reading measure(RECT win, int dpi, Box *out) {
     if (token(classes, L"is-home") && bar.count < (int)ARRAYSIZE(bar.blocks)) bar.blocks[bar.count++] = mascotBox(box, dpi);
     SysFreeString(classes);
     Box window = {win.left, win.top, win.right, win.bottom};
-    measured = box;
+    measured = input;
     measuredOffset = InterlockedCompareExchange(&offset, 0, 0);
     if (!place(box, window, bar.blocks, bar.count, dpi, measuredOffset, out)) return UNAVAILABLE;
     measuredSpace = runway(box, *out, bar.blocks, bar.count, dpi);
@@ -252,7 +309,7 @@ static enum Reading locate(HWND window, RECT win, int dpi, int *phase, Box *out)
     // Re-hit the foreground inside the editor, below our own layered window.
     // A readable cached element is not proof that it is still on top.
     if (border) {
-        POINT probe = {(measured.left + measured.right) / 2, measured.top + px(16, dpi)};
+        POINT probe = {(measured.left + measured.right) / 2, composerProbeY(measured, dpi)};
         enum Reading state = hitTest(window, probe, TRUE);
         if (state == FOUND) state = measure(win, dpi, out);
         if (state == FOUND) return verifyLedge(window, dpi, *out);
@@ -272,7 +329,7 @@ static enum Reading locate(HWND window, RECT win, int dpi, int *phase, Box *out)
         if (state != FOUND) continue;
         state = measure(win, dpi, out);
         if (state != FOUND) return state;
-        POINT center = {(measured.left + measured.right) / 2, measured.top + px(16, dpi)};
+        POINT center = {(measured.left + measured.right) / 2, composerProbeY(measured, dpi)};
         if (hitTest(window, center, FALSE) == COVERED) return COVERED;
         return verifyLedge(window, dpi, *out);
     }
@@ -289,7 +346,7 @@ static DWORD WINAPI locateLoop(void *unused) {
     for (;;) {
         HWND window = GetForegroundWindow();
         RECT bounds;
-        if (!isIDev(window) || !GetWindowRect(window, &bounds)) {
+        if (!isHost(window) || !GetWindowRect(window, &bounds)) {
             clearAnchor(); last = (Placement){0};
         } else {
             if (window != last.owner || !EqualRect(&bounds, &last.window)) {
@@ -558,8 +615,16 @@ static DWORD WINAPI settings(void *unused) {
     return 0;
 }
 
+// --offset N [--app Editor.exe]: the extension names the program it runs in.
+static BOOL setHost(const char *name) {
+    size_t len = strlen(name);
+    if (len < 5 || len > 128 || _stricmp(name + len - 4, ".exe") || strpbrk(name, "\\/:*?\"<>|")) return FALSE;
+    return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name, -1, hostExe, ARRAYSIZE(hostExe)) > 0;
+}
+
 int main(int argc, char **argv) {
-    if (argc != 3 || strcmp(argv[1], "--offset") || !setOffset(argv[2])) return 64;
+    if ((argc != 3 && argc != 5) || strcmp(argv[1], "--offset") || !setOffset(argv[2])) return 64;
+    if (argc == 5 && (strcmp(argv[3], "--app") || !setHost(argv[4]))) return 64;
     char art[4097];
     if (GetEnvironmentVariableA("PIXEL_PERCH_SPRITE", art, sizeof(art)) == 4096)
         custom = readCompanion(art, companion);

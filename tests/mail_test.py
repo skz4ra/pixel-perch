@@ -58,7 +58,7 @@ with sync_playwright() as pw:
     tab.click('#delivery')
     expect(tab.locator('#letter-type')).to_have_text('山谷问候')
     expect(card).to_be_hidden()
-    expect(tab.locator('#letter')).not_to_contain_text('iDev')
+    expect(tab.locator('#letter')).not_to_contain_text('VS Code')
     assert tab.locator('#letter-greeting').evaluate('''async el => {
         const font = getComputedStyle(el).fontFamily;
         const faces = await document.fonts.load(`20px ${font}`, el.textContent);

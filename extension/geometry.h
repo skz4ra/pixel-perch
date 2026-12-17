@@ -43,7 +43,41 @@ static int coversComposer(const wchar_t *classes) {
         token(classes, L"group/questionnaire-input") || token(classes, L"group/drawer-popup") ||
         (token(classes, L"!size-full") && (token(classes, L"cursor-grab") || token(classes, L"!inset-0"))) ||
         (token(classes, L"fixed") && token(classes, L"inset-0") && token(classes, L"z-50") &&
-         token(classes, L"min-h-dvh") && token(classes, L"ease-drawer"));
+         token(classes, L"min-h-dvh") && token(classes, L"ease-drawer")) ||
+        // VS Code menus, pickers, completion lists, modal dialogs and notification toasts.
+        token(classes, L"context-view") || token(classes, L"quick-input-widget") || token(classes, L"suggest-widget") ||
+        token(classes, L"monaco-dialog-modal-block") || token(classes, L"notification-toast");
+}
+
+// VS Code Chat: .interactive-input-part holds the stacked input surface and
+// .chat-input-container is the bordered box around the Monaco text area.
+static int chatBox(const wchar_t *classes) { return token(classes, L"chat-input-container"); }
+static int chatHost(const wchar_t *classes) { return token(classes, L"interactive-input-part"); }
+static int chatEditor(const wchar_t *classes) {
+    return token(classes, L"native-edit-context") || token(classes, L"inputarea");
+}
+
+// Stacked widgets (notices, to-do lists, attachments) sit flush on top of the chat box.
+// Raise the box top across each layer that touches it and covers at least half its width.
+static int stackTop(Box box, const Box *layers, int count) {
+    int top = box.top;
+    for (int pass = 0; pass < 4; ++pass) {
+        int next = top;
+        for (int i = 0; i < count; ++i) {
+            Box l = layers[i];
+            int overlap = (l.right < box.right ? l.right : box.right) - (l.left > box.left ? l.left : box.left);
+            if (l.bottom > l.top && 2 * overlap >= box.right - box.left && l.top < top - 1 &&
+                abs(l.bottom - top) <= 2 && l.top < next) next = l.top;
+        }
+        if (next == top) break;
+        top = next;
+    }
+    return top;
+}
+
+// Hit tests must stay in the actual editor even when stacked widgets raise the ledge.
+static int composerProbeY(Box input, int dpi) {
+    return input.top + px(16, dpi);
 }
 
 enum Reading { MISSED, UNAVAILABLE, COVERED, FOUND };

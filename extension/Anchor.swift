@@ -5,12 +5,19 @@ import ApplicationServices
 struct Perch: Equatable {
     let box: CGRect
     let ledge: CGRect
+    let inputProbe: CGPoint
+
+    static func probe(in input: CGRect) -> CGPoint {
+        CGPoint(x: input.midX, y: input.minY + 16)
+    }
     private let runway: ClosedRange<CGFloat>
     private let ceiling: CGFloat
     static let height = Octopus.size.height
     static let minimum = Octopus.size.width
 
-    init?(box: CGRect, window: CGRect, obstacles: [CGRect], offset: CGFloat = 0) {
+    init?(box: CGRect, window: CGRect, obstacles: [CGRect], offset: CGFloat = 0, input: CGRect? = nil) {
+        // The top of a notice is a good ledge but not a hit target for .chat-input-container.
+        inputProbe = Self.probe(in: input ?? box)
         guard box.width >= 128, box.height >= 38, window.insetBy(dx: -1, dy: -1).contains(box),
               box.minY >= window.minY + Self.height else { return nil }
         let lip = CGRect(x: box.minX + 16, y: box.minY - 38, width: box.width - 32, height: 38)
@@ -90,10 +97,12 @@ struct AnchorHold {
     }
 }
 
-// Inspect only iDev's window, hit-test paths and the composer's own toolbar.
+// Inspect only the host editor's window, hit-test paths and the composer's own toolbar.
 // Never request text, titles, document URLs, selections, screenshots or keyboard events.
+// Two composers are known: iDev's Ducc input, and the Chat input in VS Code.
 final class ComposerLocator {
-    static let bundleID = "com.baidu.comate.x"
+    // The app hosting the extension; iDev unless the extension names another one.
+    static var bundleID = "com.baidu.comate.x"
     private let root: AXUIElement
     private struct Composer { let border, host: AXUIElement }
     // Cache the search point, not the AX nodes beneath a possible foreground drawer.
@@ -151,6 +160,8 @@ final class ComposerLocator {
 
     static func coversComposer(_ classes: Set<String>) -> Bool {
         !classes.isDisjoint(with: ["group/questionnaire", "group/questionnaire-choice", "group/questionnaire-input", "group/drawer-popup"]) ||
+        // VS Code menus, pickers, completion lists, modal dialogs and notification toasts.
+        !classes.isDisjoint(with: ["context-view", "quick-input-widget", "suggest-widget", "monaco-dialog-modal-block", "notification-toast"]) ||
         (classes.contains("!size-full") && (classes.contains("cursor-grab") || classes.contains("!inset-0"))) ||
         classes.isSuperset(of: ["fixed", "inset-0", "z-50", "min-h-dvh", "ease-drawer"])
     }
@@ -165,13 +176,21 @@ final class ComposerLocator {
         classes.contains { $0.hasPrefix("messageInput_") }
     }
 
+    // VS Code Chat: .interactive-input-part holds the stacked input surface, and
+    // .chat-input-container is the bordered box around the Monaco text area.
+    static func chatBox(_ classes: Set<String>) -> Bool { classes.contains("chat-input-container") }
+    static func chatHost(_ classes: Set<String>) -> Bool { classes.contains("interactive-input-part") }
+    static func chatEditor(role: String, _ classes: Set<String>) -> Bool {
+        role == "AXTextArea" && !classes.isDisjoint(with: ["native-edit-context", "inputarea"])
+    }
+
     private enum Hit { case missed, covered, composer(Composer) }
 
     private func hitTest(_ p: CGPoint) -> Hit {
         var hit: AXUIElement?
         guard AXUIElementCopyElementAtPosition(root, Float(p.x), Float(p.y), &hit) == .success else { return .missed }
-        var border: AXUIElement?
-        for _ in 0..<20 {
+        var border: AXUIElement?, chat: AXUIElement?
+        for _ in 0..<24 {
             guard let node = hit, let a = attributes(node, ["AXRole", "AXDOMClassList", "AXParent", "AXSubrole"]) else { break }
             let role = a[0] as? String ?? ""
             if role == "AXWebArea" || role == "AXWindow" { break }
@@ -180,6 +199,8 @@ final class ComposerLocator {
             if Self.codeComposer(classes) { return .composer(Composer(border: node, host: node)) }
             if classes.contains("cursor-text") && classes.contains("border-2") { border = node }
             if classes.contains("mission-composer"), let border { return .composer(Composer(border: border, host: node)) }
+            if Self.chatBox(classes) { chat = node }
+            if Self.chatHost(classes), let chat { return .composer(Composer(border: chat, host: node)) }
             hit = element(a[2])
         }
         return .missed
@@ -187,35 +208,60 @@ final class ComposerLocator {
 
     private enum Reading { case missed, unavailable, found(Perch) }
 
-    private func hasCodeEditor(in node: AXUIElement, depth: Int = 0, budget: inout Int) -> Bool {
+    private func hasEditor(in node: AXUIElement, depth: Int = 0, budget: inout Int,
+                           matching editor: (String, Set<String>) -> Bool) -> Bool {
         guard depth <= 4, budget > 0,
               let children = attributes(node, ["AXChildren"])?.first as? [AXUIElement] else { return false }
         for child in children {
             budget -= 1
             if budget < 0 { return false }
-            if let a = attributes(child, ["AXDOMClassList"]) {
-                let classes = Set(a[0] as? [String] ?? [])
-                if Self.codeEditor(classes) { return true }
-                if hasCodeEditor(in: child, depth: depth + 1, budget: &budget) { return true }
+            if let a = attributes(child, ["AXRole", "AXDOMClassList"]) {
+                if editor(a[0] as? String ?? "", Set(a[1] as? [String] ?? [])) { return true }
+                if hasEditor(in: child, depth: depth + 1, budget: &budget, matching: editor) { return true }
             }
         }
         return false
     }
 
+    // VS Code stacks notices, to-do lists and attachments on top of the chat input box.
+    // The pet sits on the top of that stack, not on the box beneath it.
+    private func stackTop(of box: CGRect, in host: AXUIElement) -> CGRect {
+        guard let kids = attributes(host, ["AXChildren"])?.first as? [AXUIElement] else { return box }
+        var layers: [CGRect] = []
+        for child in kids.prefix(16) {
+            guard let a = attributes(child, bounds + ["AXDOMClassList"]), let frame = rectangle(a) else { continue }
+            let classes = Set(a[2] as? [String] ?? [])
+            if frame.height < 1 || classes.contains("hidden") || classes.contains("chat-pet-overlay") { continue }
+            if frame.intersection(box).width >= box.width / 2 { layers.append(frame) }
+        }
+        var top = box
+        for _ in 0..<4 {
+            guard let layer = layers.first(where: { $0.minY < top.minY - 1 && abs($0.maxY - top.minY) <= 2 }) else { break }
+            top = CGRect(x: box.minX, y: layer.minY, width: box.width, height: box.maxY - layer.minY)
+        }
+        return top
+    }
+
     private func read(_ c: Composer, in window: AXUIElement, at point: CGPoint, offset: CGFloat) -> Reading {
         let fields = bounds + ["AXWindow", "AXHidden", "AXDOMClassList"]
         guard let b = attributes(c.border, fields + ["AXChildren"]), let h = attributes(c.host, fields),
-              let source = element(b[2]), let hostWindow = element(h[2]), let box = rectangle(b),
+              let source = element(b[2]), let hostWindow = element(h[2]), let frame = rectangle(b),
               let container = rectangle(h) else { return .missed }
         guard CFEqual(source, window), CFEqual(hostWindow, window), b[3] as? Bool != true, h[3] as? Bool != true,
-              !box.isEmpty, !container.isEmpty else { return .unavailable }
+              !frame.isEmpty, !container.isEmpty else { return .unavailable }
         let bClasses = Set(b[4] as? [String] ?? [])
         let hClasses = Set(h[4] as? [String] ?? [])
         let code = Self.codeComposer(bClasses)
+        let chat = Self.chatBox(bClasses) && Self.chatHost(hClasses)
         let editor: Bool
+        var box = frame
         if code {
             var budget = 64
-            editor = Self.codeComposer(hClasses) && hasCodeEditor(in: c.border, budget: &budget)
+            editor = Self.codeComposer(hClasses) && hasEditor(in: c.border, budget: &budget) { Self.codeEditor($1) }
+        } else if chat {
+            var budget = 64
+            editor = hasEditor(in: c.border, budget: &budget, matching: Self.chatEditor)
+            if editor { box = stackTop(of: box, in: c.host) }
         } else {
             editor = bClasses.contains("cursor-text") && bClasses.contains("border-2") &&
                 hClasses.contains("mission-composer") &&
@@ -226,34 +272,37 @@ final class ComposerLocator {
         }
         guard editor, container.intersects(box), box.contains(point),
               let controls = blockers(in: c.host, around: box) else { return .missed }
-        let home = !code && hClasses.contains("is-home")
+        let home = !code && !chat && hClasses.contains("is-home")
         guard let anchor = Perch(box: box, window: windowFrame, obstacles: home ? controls + [Perch.mascot(beside: box)] : controls,
-                                 offset: offset) else { return .unavailable }
+                                 offset: offset, input: frame) else { return .unavailable }
         return .found(anchor)
     }
 
     private func focusedAnchor(in window: AXUIElement, offset: CGFloat) -> Perch? {
         guard let raw = attributes(root, ["AXFocusedUIElement"])?.first, let start = element(raw) else { return nil }
         var node: AXUIElement? = start
-        var border: AXUIElement?
-        for _ in 0..<20 {
+        var border: AXUIElement?, chat: AXUIElement?
+        for _ in 0..<24 {
             guard let current = node, let a = attributes(current, ["AXRole", "AXDOMClassList", "AXParent"]) else { break }
             let role = a[0] as? String ?? ""
             if role == "AXWebArea" || role == "AXWindow" { break }
             let classes = Set(a[1] as? [String] ?? [])
             if Self.codeComposer(classes) {
                 guard let b = attributes(current, bounds), let box = rectangle(b) else { return nil }
-                let point = CGPoint(x: box.midX, y: box.minY + 16)
+                let point = Perch.probe(in: box)
                 if case .found(let anchor) = read(Composer(border: current, host: current), in: window, at: point, offset: offset) {
                     return anchor
                 }
                 return nil
             }
             if classes.contains("cursor-text") && classes.contains("border-2") { border = current }
-            if classes.contains("mission-composer"), let border {
-                guard let b = attributes(border, bounds), let box = rectangle(b) else { return nil }
-                let point = CGPoint(x: box.midX, y: box.minY + 16)
-                if case .found(let anchor) = read(Composer(border: border, host: current), in: window, at: point, offset: offset) {
+            if Self.chatBox(classes) { chat = current }
+            let pair: Composer? = classes.contains("mission-composer") ? border.map { Composer(border: $0, host: current) }
+                : Self.chatHost(classes) ? chat.map { Composer(border: $0, host: current) } : nil
+            if let pair {
+                guard let b = attributes(pair.border, bounds), let box = rectangle(b) else { return nil }
+                let point = Perch.probe(in: box)
+                if case .found(let anchor) = read(pair, in: window, at: point, offset: offset) {
                     return anchor
                 }
                 return nil
@@ -277,7 +326,7 @@ final class ComposerLocator {
             hold.resolve(nil, at: ProcessInfo.processInfo.systemUptime, covered: true)
         }
         func show(_ anchor: Perch, at point: CGPoint) -> Perch? {
-            let center = CGPoint(x: anchor.box.midX, y: anchor.box.minY + 16)
+            let center = anchor.inputProbe
             probe = center
             if point != center, case .covered = hitTest(center) { return covered() }
             // A compact drawer can cover only the ledge, leaving the editor reachable.
@@ -295,7 +344,7 @@ final class ComposerLocator {
         // Follow the focused composer first so two Ducc panels in one window
         // (e.g. 代码协同 and iDev Mission) hand the pet to whichever input has focus.
         if let anchor = focusedAnchor(in: window, offset: offset) {
-            let center = CGPoint(x: anchor.box.midX, y: anchor.box.minY + 16)
+            let center = anchor.inputProbe
             if case .covered = hitTest(center) { return covered() }
             return show(anchor, at: center)
         }

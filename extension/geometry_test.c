@@ -50,6 +50,30 @@ int main(void) {
     assert(!coversComposer(NULL) && !coversComposer(L"ProseMirror cursor-text"));
     assert(tokenPrefix(L"inputContainer_cKsPxg wrap", L"inputContainer_"));
     assert(tokenPrefix(L"messageInput_cKsPxg", L"messageInput_"));
+    // VS Code Chat, class lists as VS Code 1.148 exposes them.
+    assert(chatBox(L"chat-input-container") && !chatBox(L"chat-input-container-wrapper"));
+    assert(chatHost(L"interactive-input-part chat-input-surface-stack chat-pet-host"));
+    assert(chatEditor(L"native-edit-context") && chatEditor(L"inputarea monaco-mouse-cursor-text"));
+    assert(!chatEditor(L"monaco-editor no-user-select"));
+    assert(coversComposer(L"context-view monaco-component") && coversComposer(L"quick-input-widget show-file-icons"));
+    assert(coversComposer(L"editor-widget suggest-widget visible") && coversComposer(L"notification-toast notification-fade-in-done"));
+    assert(!coversComposer(L"chat-input-notice chat-input-notification-widget"));
+    {
+        // A sign-in notice sits flush on the input; the pet sits on the notice.
+        Box input = {1157, 721, 1422, 825};
+        Box layers[] = {{1157, 604, 1422, 851}, {1157, 608, 1422, 721}, {1157, 825, 1422, 825}};
+        Box stacked = input;
+        stacked.top = stackTop(input, layers, 3);
+        assert(stacked.top == 608);
+        int probe = composerProbeY(input, 96);
+        assert(probe == 737 && probe >= input.top && probe < input.bottom);
+        assert(composerProbeY(stacked, 96) < input.top);
+        Box narrow[] = {{1157, 650, 1200, 721}};
+        assert(stackTop(input, narrow, 1) == 721);
+        Box gap[] = {{1157, 600, 1422, 715}};
+        assert(stackTop(input, gap, 1) == 721);
+        assert(stackTop(input, NULL, 0) == 721);
+    }
     assert(!tokenPrefix(L"inputContainerBackground_cKsPxg", L"inputContainer_"));
     assert(!tokenPrefix(L"messageInputContainer_cKsPxg", L"messageInput_"));
     assert(!tokenPrefix(L"foo inputContainer_cKsPxg", L"inputContainerBackground_"));

@@ -112,7 +112,16 @@ final class Follower {
 }
 
 let options = CommandLine.arguments.dropFirst()
-if options.first == "--probe" { exit(probe() ? 0 : 1) }
+// --probe [--app /path/to/Editor.app] checks the live composer in iDev or another named editor.
+if options.first == "--probe" {
+    let rest = Array(options.dropFirst())
+    if !rest.isEmpty {
+        guard rest.count == 2, rest[0] == "--app", rest[1].hasSuffix(".app"),
+              let host = Bundle(path: rest[1])?.bundleIdentifier else { exit(64) }
+        ComposerLocator.bundleID = host
+    }
+    exit(probe() ? 0 : 1)
+}
 if options.first == "--check" {
     let app = NSApplication.shared
     app.setActivationPolicy(.prohibited)
@@ -120,8 +129,15 @@ if options.first == "--check" {
     exit(0)
 }
 if options.first == "--permission" { exit(AXIsProcessTrusted() ? 0 : 77) }
-let controlled = options.count == 2 && options.first == "--offset"
-guard options.isEmpty || controlled, let initial = Int(options.last ?? "0"), (-4096...4096).contains(initial) else { exit(64) }
+// --offset N [--app /path/to/Editor.app]: the extension names the app it runs in.
+let controlled = (options.count == 2 || options.count == 4) && options.first == "--offset"
+let values = Array(options)
+guard options.isEmpty || controlled, let initial = Int(controlled ? values[1] : "0"), (-4096...4096).contains(initial) else { exit(64) }
+if values.count == 4 {
+    guard values[2] == "--app", values[3].hasSuffix(".app"),
+          let host = Bundle(path: values[3])?.bundleIdentifier else { exit(64) }
+    ComposerLocator.bundleID = host
+}
 guard AXIsProcessTrusted() else { exit(77) }
 
 let parent = getppid()

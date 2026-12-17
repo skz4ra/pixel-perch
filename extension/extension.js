@@ -3,6 +3,7 @@
 const vscode = require('vscode');
 const { spawn } = require('node:child_process');
 const { constants, accessSync, chmodSync } = require('node:fs');
+const path = require('node:path');
 
 const petKey = 'pixelPerch.companion.v1';
 
@@ -33,10 +34,28 @@ function fromUri(uri) {
     return companion({ version: 1, name: Buffer.from(hex, 'hex').toString('utf8'), pixels });
 }
 
+// The helper knows two composers: iDev's Ducc input and the VS Code Chat input.
+function supported(env) {
+    return /\bidev\b/i.test(env.appName + ' ' + env.uriScheme) || ['vscode', 'vscode-insiders'].includes(env.uriScheme);
+}
+
+// Tell the helper which app to follow: the .app bundle on macOS, the program file on Windows.
+function hostApp(windows) {
+    if (windows) {
+        const exe = typeof process.execPath === 'string' ? path.win32.basename(process.execPath) : '';
+        return /^[^\\/:*?"<>|]{1,128}\.exe$/i.test(exe) ? ['--app', exe] : [];
+    }
+    const root = vscode.env.appRoot;
+    if (typeof root !== 'string' || !root) return [];
+    const bundle = path.posix.resolve(root, '..', '..', '..');
+    return bundle.endsWith('.app') ? ['--app', bundle] : [];
+}
+
 function activate(context) {
     const windows = process.platform === 'win32';
     if ((!windows && process.platform !== 'darwin') || !['arm64', 'x64'].includes(process.arch) ||
-        !/\bidev\b/i.test(vscode.env.appName + ' ' + vscode.env.uriScheme)) return;
+        !supported(vscode.env)) return;
+    const app = hostApp(windows);
 
     const binary = context.asAbsolutePath(windows ? `bin/OctoAnchor-${process.arch}.exe` : 'bin/OctoAnchor');
     function offset() {
@@ -68,7 +87,7 @@ function activate(context) {
                 try { accessSync(binary, constants.X_OK); }
                 catch { chmodSync(binary, 0o755); }
             }
-            const helper = spawn(binary, ['--offset', String(offset())], {
+            const helper = spawn(binary, ['--offset', String(offset()), ...app], {
                 stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true,
                 env: {
                     ...(windows ? { SystemRoot: process.env.SystemRoot } : { HOME: process.env.HOME }),
@@ -103,7 +122,7 @@ function activate(context) {
                 if (child !== helper) return;
                 child = undefined;
                 if (code === 77) {
-                    warn('需要辅助功能权限来定位输入框。请在“系统设置 → 隐私与安全性 → 辅助功能”中检查 iDev 的权限，然后重新加载窗口。');
+                    warn(`需要辅助功能权限来定位输入框。请在“系统设置 → 隐私与安全性 → 辅助功能”中检查 ${vscode.env.appName} 的权限，然后重新加载窗口。`);
                 } else if (code !== 0) {
                     warn('本地定位组件已退出，请重新加载窗口。');
                 }
@@ -116,7 +135,7 @@ function activate(context) {
     function handleUri(uri) {
         if (uri.path === '/install') {
             return vscode.window.showInformationMessage(
-                'Pixel Perch 已安装。未选择伙伴时克劳德会先陪你；回宠物谷选好伙伴后点「带去工作」即可更换。');
+                'Pixel Perch 已安装。未选择伙伴时克劳德会先陪你；回宠物谷打开已领养伙伴的资料卡即可更换。');
         }
         if (uri.path === '/import') return importPet();
         return adopt(fromUri(uri));

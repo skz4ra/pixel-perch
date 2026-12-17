@@ -214,10 +214,10 @@ const home = (() => {
         const longArt = query.length > 1900;
         if (longArt) work.onclick = () => saveCompanion(pet);
         work.hidden = false;
-        work.href = longArt ? 'idev://skz4ra.pixel-perch/import' : `idev://skz4ra.pixel-perch/adopt?${query}`;
+        work.href = longArt ? 'vscode://skz4ra.pixel-perch/import' : `vscode://skz4ra.pixel-perch/adopt?${query}`;
         byId('transfer-note').textContent = longArt
-            ? '花纹较多，点「带去 iDev」会下载伙伴文件并打开 iDev 导入。'
-            : '会打开 iDev，把这只伙伴带到 Ducc 输入框旁。';
+            ? '花纹较多，点「带去 VS Code」会下载伙伴文件并打开 VS Code 导入。'
+            : '会打开 VS Code，把这只伙伴带到 Chat 输入框旁。';
     }
 
 

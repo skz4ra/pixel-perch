@@ -50,7 +50,7 @@ function createMailbox(pets, imageFor, blocked) {
         return first;
     }
     const official = officeMail();
-    const officialRow = envelope(official,'宠物谷邮局','iDev 安装须知');
+    const officialRow = envelope(official,'宠物谷邮局','VS Code 安装须知');
     officialRow.id = 'mail-letter';
     list.after(officialRow);
     byId('official-date').textContent = dateLabel(official).replaceAll('-','.');
@@ -99,7 +99,7 @@ function createMailbox(pets, imageFor, blocked) {
     let lastHint;
     function refresh(newMail = false) {
         officialRow.classList.toggle('unread',!official.read);
-        officialRow.setAttribute('aria-label',`${official.read ? '' : '未读，'}宠物谷邮局，带伙伴去 iDev · 安装须知，${dateLabel(official)}`);
+        officialRow.setAttribute('aria-label',`${official.read ? '' : '未读，'}宠物谷邮局，带伙伴去 VS Code · 安装须知，${dateLabel(official)}`);
         const pending = nextUnread();
         mailbox.classList.toggle('has-mail',!!pending);
         mailbox.setAttribute('aria-label',pending ? '打开信箱，有未读来信' : '打开信箱');

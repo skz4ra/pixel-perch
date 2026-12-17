@@ -1,5 +1,13 @@
 # Pixel Perch 版本记录
 
+## v1.0.7 · VS Code 版 · 2026-12-17
+
+- 扩展支持 VS Code 和 VS Code Insiders：伙伴趴在 Chat 输入框上沿；输入框上方叠着登录提示、待办或附件时，趴在最上面一层。菜单、命令面板、补全列表、对话框和通知遮住输入区时暂时躲开。仍支持 iDev 的 Ducc 输入框。
+- 本机组件只跟随启动它的编辑器：扩展把 Mac 上的 `.app` 路径或 Windows 上的程序名传给组件，不再固定认 iDev。
+- 网页的「带去 iDev」改为「带去 VS Code」，用 `vscode://skz4ra.pixel-perch/…` 唤起；邮局首封信改为 VS Code 安装须知，扩展从 GitHub Releases 下载 `.vsix` 安装。
+- 修正输入框上方有提示条时，切回代码区后伙伴周期性消失的问题：在真实输入框内复查位置，在提示条上沿显示伙伴。
+- 已用隔离配置在 macOS 的 VS Code 1.148 侧栏 Chat 实测 VSIX 安装、窗口切换、拖动和弹跳、重启恢复、网页生成的 URI（通过 `code --open-url`）与 `.perch` 导入。Windows 端只做了交叉编译和几何测试，Insiders 尚未真机验证。
+
 ## 网页 v19 · 2026-12-16
 
 线上文件与验收产物逐一比对一致。

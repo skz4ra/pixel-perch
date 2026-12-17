@@ -306,6 +306,7 @@ dialog p { font-size: 14px; color: var(--muted); margin: 12px 0; }
   .envelope { min-height:94px; }
 }
 .letter-steps b { color:#884324; }
+.letter-steps a { color:var(--pine); text-decoration:underline; text-underline-offset:3px; }
 #letter-name { white-space:normal; overflow-wrap:anywhere; text-wrap:balance; rotate:-3deg; }
 #letter-stamp { width:46px; height:46px; flex:none; margin:0 6px 0 10px; rotate:7deg; background:#f7e9c5 center / 72% auto no-repeat; image-rendering:pixelated; border:2px dashed #a17b51; outline:2px solid #f7e9c5; }
 #letter-stamp:not([style]) { display:none; }

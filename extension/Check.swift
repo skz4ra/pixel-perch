@@ -4,12 +4,12 @@ import ApplicationServices
 func probe() -> Bool {
     guard AXIsProcessTrusted() else { print("未获得辅助功能授权"); return false }
     guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: ComposerLocator.bundleID).first else {
-        print("iDev 未启动"); return false
+        print("\(ComposerLocator.bundleID) 未启动"); return false
     }
     let locator = ComposerLocator(pid: app.processIdentifier)
     for _ in 0..<10 {
         if let anchor = locator.locate() {
-            print("iDev 输入框：\(anchor.box)；章鱼外框：\(anchor.ledge)")
+            print("输入框：\(anchor.box)；章鱼外框：\(anchor.ledge)")
             precondition(anchor.ledge.maxY == anchor.box.minY && anchor.ledge.width == 42)
             let start = ProcessInfo.processInfo.systemUptime
             let hits = (0..<20).filter { _ in locator.locate() == anchor }.count
@@ -19,7 +19,7 @@ func probe() -> Bool {
         }
         Thread.sleep(forTimeInterval: 0.20)
     }
-    print("未识别到可见的 iDev Ducc 输入框，不显示浮层")
+    print("未识别到可见的输入框，不显示浮层")
     return false
 }
 
@@ -53,8 +53,24 @@ func selfCheck(png: String?) throws {
     precondition(!ComposerLocator.codeComposer(["inputContainerBackground_cKsPxg"]))
     precondition(ComposerLocator.codeEditor(["messageInput_cKsPxg"]))
     precondition(!ComposerLocator.codeEditor(["messageInputContainer_cKsPxg", "mentionMirror_cKsPxg"]))
+    // VS Code Chat composer and the widgets that cover it.
+    precondition(ComposerLocator.chatBox(["chat-input-container"]) && !ComposerLocator.chatBox(["chat-input-toolbars"]))
+    precondition(ComposerLocator.chatHost(["interactive-input-part", "chat-input-surface-stack", "chat-pet-host"]))
+    precondition(ComposerLocator.chatEditor(role: "AXTextArea", ["native-edit-context"]))
+    precondition(!ComposerLocator.chatEditor(role: "AXGroup", ["native-edit-context"]))
+    for classes in [["context-view"], ["quick-input-widget", "show-file-icons"], ["editor-widget", "suggest-widget"], ["notification-toast"]] {
+        precondition(ComposerLocator.coversComposer(Set(classes)), "\(classes)")
+    }
+    precondition(!ComposerLocator.coversComposer(["chat-input-notice", "chat-input-notification-widget"]))
     hold = AnchorHold()
     precondition(hold.resolve(nil, at: 11.1) == nil)
+    // Re-probe below the notice, not at the raised ledge, even after focus leaves Chat.
+    let sidebar = CGRect(x: 1157, y: 721, width: 265, height: 104)
+    let stack = CGRect(x: 1157, y: 608, width: 265, height: 217)
+    let sidebarWindow = CGRect(x: 0, y: 34, width: 1440, height: 855)
+    let stacked = Perch(box: stack, window: sidebarWindow, obstacles: [], input: sidebar)!
+    precondition(stacked.ledge.maxY == 608 && stacked.inputProbe.y == 737)
+    precondition(sidebar.contains(stacked.inputProbe) && stacked.inputProbe == Perch.probe(in: sidebar))
     let tall = CGRect(x: -248, y: 385, width: 358, height: 435)
     let next = Perch(box: tall, window: win, obstacles: [])!
     precondition(next.ledge.midX == tall.midX && next.ledge.maxY == tall.minY)

@@ -1,4 +1,4 @@
-"""Verify direct adoption and 带去 iDev flow in offline HTML and a simulated HTTPS static site."""
+"""Verify direct adoption and 带去 VS Code flow in offline HTML and a simulated HTTPS static site."""
 from pathlib import Path
 from sys import argv
 from urllib.parse import parse_qs, urlsplit
@@ -52,9 +52,12 @@ with sync_playwright() as pw:
         notice = tab.locator('#official-letter')
         expect(notice).to_be_visible()
         expect(notice.locator('.signature')).to_have_text('宠物谷邮局')
-        for text in ['更新到最新版','安装 Pixel Perch','系统设置 → 隐私与安全性 → 辅助功能','已信任的工作区']:
+        for text in ['从 VSIX 安装','Pixel Perch 扩展','系统设置 → 隐私与安全性 → 辅助功能','已信任的工作区','Chat 视图']:
             expect(notice.locator('.letter-steps')).to_contain_text(text)
-        assert not notice.locator('a[href]').count()
+        # The only link is the public release page, opened in a new tab.
+        assert notice.locator('a[href]').evaluate_all('links => links.map(a => [a.href, a.target])') == \
+            [['https://github.com/skz4ra/pixel-perch/releases/latest', '_blank']]
+        expect(notice).not_to_contain_text('iDev')
         tab.click('#official-close')
         tab.reload()
         expect(tab.locator('#delivery')).to_be_hidden()
@@ -65,7 +68,7 @@ with sync_playwright() as pw:
         expect(tab.locator('#profile-name')).to_have_text('麦芽')
         expect(tab.locator('#work')).to_be_visible()
         uri = urlsplit(tab.get_attribute('#work','href') or '')
-        assert (uri.scheme, uri.netloc, uri.path) == ('idev', 'skz4ra.pixel-perch', '/adopt')
+        assert (uri.scheme, uri.netloc, uri.path) == ('vscode', 'skz4ra.pixel-perch', '/adopt')
         assert bytes.fromhex(parse_qs(uri.query)['name'][0]).decode() == '麦芽'
         assert not tab.locator('#export').is_visible()
         tab.click('#profile-close')
@@ -73,10 +76,10 @@ with sync_playwright() as pw:
         tab.click('#delivery')
         letter = tab.locator('#letter')
         expect(letter).to_be_visible()
-        expect(letter).not_to_contain_text('iDev')
+        expect(letter).not_to_contain_text('VS Code')
         expect(letter.locator('details')).to_have_count(0)
         expect(tab.locator('#letter-name')).to_have_text('麦芽')
-        assert not letter.locator('a[href^="idev:"]').count()
+        assert not letter.locator('a[href^="vscode:"]').count()
         tab.click('#letter-close')
         tab.reload()
         expect(tab.locator('#delivery')).to_be_hidden()
@@ -95,5 +98,5 @@ with sync_playwright() as pw:
         tab.close()
     assert not errors, errors
     print('通过：', '静态目录（模拟 HTTPS）' if site else '离线文件及模拟 HTTPS',
-          '领养来信、已读记忆、信箱与资料重读、iDev 链接通过')
+          '领养来信、已读记忆、信箱与资料重读、VS Code 链接通过')
     browser.close()
