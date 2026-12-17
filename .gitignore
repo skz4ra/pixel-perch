@@ -1,0 +1,28 @@
+# Local environments and deployment state
+.DS_Store
+.env
+.env.*
+.venv/
+__pycache__/
+node_modules/
+.zig-cache/
+
+# Build, preview and test outputs
+/build/
+/dist/
+/release-*/
+/share-*/
+/windchime-preview.html
+/pet-valley-preview.html
+/test-results/
+/.verify/
+/playwright-report/
+*.vsix
+*.exe
+*.zip
+*.log
+*.dSYM/
+OctoAnchor
+OctoAnchor-arm64
+OctoAnchor-x86_64
+geometry-test

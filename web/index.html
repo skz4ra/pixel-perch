@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Pixel Perch · 宠物谷</title>
+  <meta name="theme-color" content="#fffbef">
+  <link rel="icon" href="orange-octopus.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ink.css">
+  <link rel="stylesheet" href="valley.css">
+  <script defer src="page.js"></script>
+  <script defer src="personality.js"></script>
+  <script defer src="meadow.js"></script>
+  <script defer src="themes.js"></script>
+  <script defer src="weather.js"></script>
+  <script defer src="collect.js"></script>
+  <script defer src="phaser.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="valley.js"></script>
+  <script defer src="notices.js"></script>
+  <script defer src="mail.js"></script>
+  <script defer src="home.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="events.js"></script>
+</head>
+<body>
+  <header class="masthead" id="top">
+    <a class="brand" href="#outdoors"><img src="orange-octopus.png" width="28" height="20" alt="">Pixel Perch</a>
+  </header>
+  <main id="outdoors">
+    <div class="sign">
+      <div class="place-name"><p class="eyebrow">PET VALLEY</p><h1 id="valley-title">宠物谷</h1></div>
+      <div class="scene-heading"><button type="button" id="scene-name" title="天气与节日" aria-haspopup="dialog" aria-controls="scenery">山谷日常</button><time id="clock"></time></div>
+    </div>
+    <section class="frame" aria-labelledby="valley-title">
+      <div id="valley" data-weather="sun" data-phase="day">
+        <canvas width="480" height="312" id="sky" aria-hidden="true"></canvas>
+        <img id="terrain" src="valley.png" alt="远山下的小屋和果树，右侧是麦田和浅水池塘，土路经过花圃，果树下挂着秋千。">
+        <img id="holiday-art" data-christmas="holiday-christmas.png" data-spring="holiday-spring.png" data-halloween="holiday-halloween.png" alt="" hidden>
+        <canvas width="480" height="312" id="lighting" aria-hidden="true"></canvas>
+        <canvas width="480" height="312" id="life" aria-hidden="true"></canvas>
+        <canvas width="480" height="312" id="door" aria-hidden="true"></canvas>
+        <div id="pet-engine" aria-hidden="true"></div>
+        <div id="actors"></div>
+        <canvas width="480" height="312" id="air" aria-hidden="true"></canvas>
+        <button class="map-tool map-mailbox" id="open-help" type="button" aria-label="打开信箱" aria-haspopup="dialog" aria-controls="tips">
+          <svg viewBox="0 0 24 28" aria-hidden="true" shape-rendering="crispEdges">
+            <path fill="#52342a" d="M9 14h6v12h3v2H6v-2h3z"/><path fill="#ce9051" d="M10 19h3v7h-3z"/>
+            <path fill="#452b27" d="M2 7h2V5h16v2h2v13H2z"/><path fill="#b63831" d="M3 8h18v10H3z"/>
+            <path fill="#ef6243" d="M4 7h16v2H4zM3 9h2v8H3z"/><path fill="#562627" d="M5 9h14v3H5z"/>
+            <path fill="#ffc266" d="M9 14h6v2H9z" fill-rule="evenodd"/>
+            <g class="new-post"><path fill="#56362c" d="M6 0h12v11H6z"/><path fill="#fff5cf" d="M7 1h10v9H7z"/>
+              <path fill="none" stroke="#b47747" d="m7 2 5 4 5-4"/><path fill="#d74632" d="M11 5h2v2h-2z"/></g>
+          </svg><span aria-hidden="true">查看信箱</span>
+        </button>
+        <button class="map-tool map-easel" id="make" type="button" aria-label="在小屋旁画一只伙伴">
+          <svg viewBox="0 0 24 28" aria-hidden="true" shape-rendering="crispEdges">
+            <path fill="#583325" d="M10 0h4v4h9v16h-4l2 7h-4l-2-7H9l-2 7H3l2-7H1V4h9z"/>
+            <path fill="#bb7041" d="M11 1h2v3h-2zM2 17h20v2H2zm4 3h2l-2 6H4zm10 0h2l2 6h-2z"/>
+            <path fill="#fff2c9" d="M2 5h20v12H2z"/><path fill="#82cddd" d="M4 7h16v8H4z"/>
+            <path fill="#f9d15d" d="M15 8h3v3h-3z"/><path fill="#438456" d="M4 13h2v-2h2V9h2v2h2v2h2v2H4z"/>
+            <path fill="#90b952" d="M11 14h3v-2h3v1h3v2h-9z"/>
+          </svg><span aria-hidden="true">画一只伙伴</span>
+        </button>
+        <div id="valley-hint" role="status" aria-live="polite" aria-atomic="true">
+          <button id="delivery" type="button" aria-haspopup="dialog" hidden>
+            <svg viewBox="0 0 32 25" shape-rendering="crispEdges" aria-hidden="true">
+              <path fill="#743e2b" d="M2 3h28v2h2v17h-2v2H2v-2H0V5h2z"/>
+              <path fill="#edbd78" d="M2 5h28v17H2z"/>
+              <path fill="#fff0c2" d="M2 21l13-10 15 10z"/>
+              <path fill="#bf753d" d="M2 7l14 11L30 7V5H2z"/>
+              <path fill="#fff9da" d="M2 5l14 10L30 5z"/>
+              <path fill="#be442e" d="M12 12h3v1h2v-1h3v4h-1v1h-2v2h-2v-2h-2v-1h-1z"/>
+              <path fill="#f4b338" d="M25 0h2v2h2v2h-2v2h-2V4h-2V2h2z"/>
+            </svg>
+            <span><bdi id="delivery-name"></bdi>寄来了一封信</span>
+          </button>
+          <div id="visitor-hint" hidden>
+            <svg viewBox="0 0 30 24" aria-hidden="true" shape-rendering="crispEdges">
+              <path fill="#864529" d="M1 13h3v4H1zm4-3h3v4H5zm4 0h3v4H9zm4 3h3v4h-3zm-8 4h2v-2h3v2h2v2h2v4H9v-1H7v1H3v-4h2z"/>
+              <path fill="#bd7838" d="M16 4h2v3h-2zm3-3h3v4h-3zm4-1h3v4h-3zm4 3h3v3h-3zm-7 4h2V5h3v2h2v2h1v3h-4v-1h-2v1h-4V9h2z"/>
+            </svg>
+            <span id="visitor-text"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <p id="save-state" role="status" hidden></p>
+    <dialog id="tips" aria-labelledby="tips-title">
+      <div class="post-cap">
+        <h2 id="tips-title">
+          <svg viewBox="0 0 32 16" aria-hidden="true" shape-rendering="crispEdges">
+            <path fill="currentColor" d="M0 3h12v2H0zm4 4h8v2H4zm4 4h4v2H8zm6-10h18v14H14z"/>
+            <path fill="none" stroke="#a3362b" stroke-width="1.5" d="m14 3 9 6 9-6M14 14l6-6m12 6-6-6"/>
+          </svg>山谷信箱
+        </h2>
+        <button type="button" id="tips-close" aria-label="关上信箱" autofocus>×</button>
+      </div>
+      <div id="inbox">
+        <div id="mail-list"></div>
+      </div>
+      <div class="post-lip" aria-hidden="true"></div>
+    </dialog>
+    <template id="envelope">
+      <button class="envelope" type="button" aria-haspopup="dialog">
+        <span class="fold" aria-hidden="true"></span>
+        <svg aria-hidden="true" class="wax" viewBox="0 0 18 18" shape-rendering="crispEdges">
+            <path fill="#883326" d="M5 0h8v2h3v3h2v8h-2v3h-3v2H5v-2H2v-3H0V5h2V2h3z"/>
+            <path fill="#d34130" d="M5 1h8v2h2v2h2v7h-2v2h-2v2H5v-2H3v-2H1V5h2V3h2z"/>
+            <path fill="#fa7852" d="M5 2h7v1H5zM2 5h2v6H2z"/>
+            <path fill="#ffda91" d="M5 6h3v1h2V6h3v4h-2v2h-1v1H8v-1H7v-2H5z"/>
+        </svg>
+        <span class="address"><bdi></bdi><span class="subject"></span></span>
+        <span class="postage">
+          <span class="stamp" aria-hidden="true"></span>
+          <time></time>
+        </span>
+      </button>
+    </template>
+    <dialog id="scenery" aria-labelledby="scenery-title">
+      <div class="heading"><h2 id="scenery-title">天气与节日</h2><button type="button" id="scenery-close" aria-label="关闭天气与节日">×</button></div>
+      <div class="scenery-settings">
+        <label for="weather">天气</label>
+        <select id="weather" aria-label="宠物谷天气；自动模式会请求定位并跟随本地天气">
+          <option value="local" selected>自动 · 本地天气</option>
+          <option value="sun">晴</option><option value="cloud">多云</option><option value="fog">雾</option>
+          <option value="rain">雨</option><option value="storm">雷雨</option><option value="snow">雪</option>
+        </select>
+        <label for="season">节日</label>
+        <select id="season" aria-label="预览节日地图，不改变限定来客">
+          <option value="auto" selected>节日 · 自动</option><option value="none">山谷日常</option>
+          <option value="christmas">圣诞雪谷</option><option value="spring">春节灯会</option><option value="halloween">万圣南瓜夜</option>
+        </select>
+      </div>
+      <p><span id="sky-label" role="status">山谷模拟 · 晴</span>。<span id="scene-note" role="status">节日随日期自动切换。</span></p>
+      <details>
+        <summary>关于本地天气</summary>
+        <p>默认「自动 · 本地天气」会请求定位，并把坐标发送给 <a href="https://open-meteo.com/" rel="noreferrer noopener" target="_blank">Open-Meteo</a> 查询天气。不允许定位时查询上海天气，查询失败时由山谷自己轮换晴雨雪雾。选一种固定天气后不再定位或联网；位置不会写入存档。</p>
+      </details>
+    </dialog>
+    <dialog id="profile" aria-labelledby="profile-name">
+      <div class="heading"><span class="eyebrow">遇见一位伙伴</span><button type="button" id="profile-close" aria-label="关闭伙伴资料">×</button></div>
+      <div class="profile-card">
+        <img id="profile-image" alt="">
+        <div><p id="profile-rarity" hidden></p><h2 id="profile-name"></h2><p id="profile-state"></p>
+          <label id="visitor-name-label" hidden>名字 <input id="visitor-name" maxlength="12" autocomplete="off" aria-label="给这位伙伴取名字"></label>
+        </div>
+      </div>
+      <dl class="profile-facts">
+        <div><dt>性格</dt><dd id="profile-personality"></dd></div>
+        <div><dt>爱好</dt><dd id="profile-hobby"></dd></div>
+        <div><dt>口头禅</dt><dd id="profile-phrase"></dd></div>
+        <div><dt>喜欢待在</dt><dd id="profile-favorite"></dd></div>
+      </dl>
+      <a class="ink-btn" id="work" hidden>带去 iDev →</a>
+      <button class="ink-btn" id="keep-companion" hidden>留下它 ♥</button>
+      <p id="keep-note" hidden>家园已住满 12 只伙伴，暂时不能再留下新伙伴。</p>
+      <p id="transfer-note" class="fine" role="status"></p>
+      <button id="work-help" class="letter-link" type="button" aria-haspopup="dialog" hidden>读邮局来信 · iDev 安装须知</button>
+    </dialog>
+    <dialog id="official-letter" class="stationery" aria-labelledby="official-title">
+      <div class="heading">
+        <span class="eyebrow">宠物谷邮局 · 新居民信件</span>
+        <time id="official-date"></time>
+        <button type="button" id="official-close" aria-label="收起邮局来信" autofocus>×</button>
+      </div>
+      <h2 id="official-title">带伙伴去 iDev · 安装须知</h2>
+      <p class="salutation">初到山谷的朋友，你好！</p>
+      <p>只逛宠物谷不用安装扩展。想让伙伴陪在 Ducc 输入框旁时，请收好这份出发指南。</p>
+      <div class="letter-steps">
+        <p><b>出发前</b>　把 iDev 更新到最新版。点一只伙伴，选「留下它」，再点它，选「带去 iDev」。首次按提示从 Open VSX 安装 Pixel Perch。</p>
+        <p><b>仅限 Mac</b>　打开「系统设置 → 隐私与安全性 → 辅助功能」，为 iDev 开启权限，再重新加载 iDev 窗口。无需屏幕录制权限。</p>
+        <p><b>Mac 和 Windows</b>　在已信任的工作区打开 Ducc。</p>
+      </div>
+      <details id="travel-guide">
+        <summary>没有出现安装提示？</summary>
+        <p>在 iDev 扩展面板搜索「Pixel Perch」，安装或更新扩展。如果浏览器已下载 .perch 文件，可在命令面板选择「Pixel Perch: 导入伙伴」。</p>
+      </details>
+      <p class="signature">宠物谷邮局
+        <svg viewBox="0 0 76 58" aria-hidden="true" class="seal" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="46" cy="29" r="26"/><circle cx="46" cy="29" r="22" stroke-dasharray="2 2"/>
+          <path d="M29 35l12-15 8 9 6-6 9 12H29zm9-10 4 2 2-3M34 40h24M1 25q6-4 12 0t12 0M1 30q6-4 12 0t12 0M1 35q6-4 12 0t12 0"/>
+          <circle cx="51" cy="17" r="3" fill="currentColor"/>
+        </svg>
+      </p>
+    </dialog>
+    <dialog id="letter" class="stationery" aria-labelledby="letter-title">
+      <div class="heading">
+        <span class="eyebrow" id="letter-type">伙伴来信</span>
+        <time id="letter-date"></time>
+        <button type="button" id="letter-close" aria-label="收起信纸" autofocus>×</button>
+      </div>
+      <svg id="postcard" viewBox="0 0 420 168" role="img" aria-labelledby="card-description" hidden>
+        <title id="card-description"></title>
+        <defs>
+          <filter id="pencil" x="-5%" y="-8%" width="110%" height="116%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".25" numOctaves="3" seed="32" result="paper"/>
+            <feDisplacementMap in="SourceGraphic" in2="paper" scale="3.3" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+          <path id="spark" d="M0 -7 Q1 0 6 0 Q1 1 0 7 Q-1 1 -6 0 Q-1 0 0 -7" fill="#ffdc73"/>
+          <g id="fir" stroke="#214957" stroke-width="2.5">
+            <path d="M0 -52 L-13 -26 -6 -27 -20 -8 -4 -11 -4 0 4 0 4 -11 20 -8 7 -28 13 -26Z" fill="#367568"/>
+            <path d="M-12 -27 Q-5 -24 0 -30 Q6 -25 13 -27 M-19 -9 Q-12 -6 -7 -12 Q3 -8 9 -13 L18 -9" fill="none" stroke="#fffcf2" stroke-width="5"/>
+          </g>
+          <g id="lantern" stroke="#90362d" stroke-width="2.5">
+            <path d="M0 0 V16 M-5 64 H5 L4 68 H-4Z M0 68 V81 M-3 74 V82 M3 74 V82" fill="#fdc14e"/>
+            <path d="M0 15 C-32 15 -32 64 0 64 C32 64 32 15 0 15Z" fill="#db4431"/>
+            <path d="M0 16 C-15 22 -14 60 0 64 C15 58 14 20 0 16Z M-11 17 H11 M-10 62 H10" fill="#ff7541" stroke="#ffc650"/>
+            <use href="#spark" y="40" stroke="none"/>
+          </g>
+          <g id="pumpkin" stroke="#582e3e" stroke-width="3">
+            <path d="M-4 -17 Q-8 -36 6 -37 L10 -32 Q2 -30 4 -16Z" fill="#82a65a"/>
+            <path d="M0 -22 C-48 -39 -45 33 -11 25 Q0 30 11 25 C47 31 47 -38 0 -22Z" fill="#f0812e"/>
+            <path d="M0 -22 Q-24 -18 -13 23 M0 -22 Q23 -18 14 23" stroke="#c55330" fill="none"/>
+            <path d="M-21 1 L-15 -10 -9 1Z M9 1 L15 -10 21 1Z M-17 8 Q-6 14 1 10 L4 14 8 10 18 7 Q0 29 -17 8" fill="#ffe385" stroke-width="2"/>
+          </g>
+        </defs>
+        <g filter="url(#pencil)" stroke-linecap="round" stroke-linejoin="round">
+          <g id="card-christmas">
+            <path fill="#295977" d="M3 7 Q91 -2 204 5 L415 2 418 136 6 150Z"/>
+            <circle cx="305" cy="41" r="22" fill="#ffebad"/>
+            <path fill="#7498b2" d="M4 103 L68 52 100 89 194 25 246 76 274 62 319 91 380 43 415 79 416 135 4 132Z"/>
+            <path fill="#fdf8e9" d="M157 51 L194 24 224 54 201 47 191 54 184 44Z M351 67 L380 42 405 68 384 61 374 66 370 59Z"/>
+            <path fill="#dbecf0" d="M4 108 Q90 80 233 113 Q323 87 416 98 L417 153 Q223 171 4 151Z"/>
+            <use href="#fir" transform="translate(41 131) scale(1.2)"/><use href="#fir" x="78" y="117"/>
+            <use href="#fir" transform="translate(381 135) scale(1.55)"/><use href="#fir" x="341" y="125"/>
+            <g stroke="#563747" stroke-width="3">
+              <path d="M239 123 L239 82 278 54 317 83 318 122Z" fill="#be6051"/>
+              <path d="M297 66 V50 H307 V74 M229 87 L278 47 329 87 322 92 278 59 234 93Z" fill="#fffaf0"/>
+              <path fill="#ffcf62" d="M250 92 H268 V108 H250Z M286 123 V92 Q295 83 304 92 V123Z"/>
+              <path d="M259 93 V108 M250 100 H268 M304 42 Q290 36 303 29 T294 16" fill="none" stroke="#fff0cd"/>
+            </g>
+            <path d="M9 139 Q104 154 193 133 T412 139 M246 126 Q275 120 323 125" stroke="#fffefa" fill="none" stroke-width="6"/>
+            <use href="#fir" transform="translate(155 147) scale(2.4)"/>
+            <path d="M136 72 Q156 84 177 64 M124 102 Q159 117 187 93" fill="none" stroke="#ffc547" stroke-width="3"/>
+            <path d="M154 7 L159 19 172 20 162 29 165 41 154 35 143 42 146 29 136 21 149 19Z" fill="#ffda55" stroke="#e49840" stroke-width="2"/>
+            <path d="M137 75h1 M163 76h1 M134 105h1 M174 103h1 M156 90h1 M152 123h1" stroke="#f4775a" stroke-width="8"/>
+            <path d="M19 37h1 M58 18h1 M81 51h1 M115 31h1 M198 74h1 M221 19h1 M260 43h1 M358 29h1 M389 18h1 M213 103h1 M95 112h1 M356 128h1" stroke="#fffbf3" stroke-width="4"/>
+            <use href="#spark" x="91" y="23"/><use href="#spark" x="244" y="30"/><use href="#spark" x="339" y="53"/>
+          </g>
+          <g id="card-spring">
+            <path fill="#ffdfab" d="M5 3 L415 6 413 143 6 142Z"/>
+            <circle cx="211" cy="66" r="38" fill="#f58b5c"/>
+            <path fill="#fff1c9" d="M127 63 Q132 54 151 55 Q167 33 182 55 H230 Q238 55 240 62Z M256 40 Q266 33 274 34 T306 35 L321 40Z"/>
+            <path fill="#bd7160" d="M6 105 Q66 66 91 82 T143 87 Q154 73 190 91 T253 87 Q286 56 309 79 T414 83 V139 H6Z"/>
+            <path fill="#557f77" d="M5 92 Q66 121 139 106 T262 107 T415 91 L416 158 Q244 165 5 156Z"/>
+            <path d="M4 13 Q152 47 414 10" stroke="#7f3632" stroke-width="3" fill="none"/>
+            <use href="#lantern" transform="translate(59 22) scale(1.18)"/><use href="#lantern" transform="translate(120 27) scale(.69)"/>
+            <use href="#lantern" transform="translate(299 23) scale(.82)"/><use href="#lantern" transform="translate(358 17) scale(1.32)"/>
+            <g stroke="#ffe5a6" stroke-width="3" fill="none">
+              <path d="M32 132h41 M104 148h53 M208 116h24 M162 126h39 M245 142h60 M339 132h38 M208 151h13 M191 136h26"/>
+              <path d="M127 115 Q135 104 142 115 Q158 97 162 116 Q147 135 127 115 M251 127 Q260 111 269 125 Q276 112 286 125 Q269 144 251 127" fill="#f6725c"/>
+            </g>
+            <path d="M143 115v-9 M268 126v-10" stroke="#ffd455" stroke-width="6"/>
+            <use href="#spark" x="21" y="64"/><use href="#spark" x="391" y="50"/><use href="#spark" x="254" y="55"/>
+          </g>
+          <g id="card-halloween">
+            <path d="M5 6 Q203 -2 416 6 L414 148 7 153Z" fill="#594577"/>
+            <circle cx="289" cy="60" r="47" fill="#ffdaa0"/>
+            <path d="M6 103 L49 91 51 61 41 62 62 32 79 58 71 61 72 80 94 75 94 51 89 53 107 15 125 51 117 50 121 86 Q143 83 198 102 Q280 86 345 110 L381 89 415 96 V151 H6Z" fill="#332d51"/>
+            <path d="M60 68v9 M103 56v9 M109 75v6" stroke="#ffc060" stroke-width="5"/>
+            <path d="M6 125 Q87 105 183 119 T416 115 V156 Q274 165 7 158Z" fill="#825171"/>
+            <path d="M29 13 Q207 89 397 11" fill="none" stroke="#d69872" stroke-width="2"/>
+            <path d="M38 17l4 12 10 -6 M141 44l8 12 8 -10 M214 50l8 13 8 -14 M354 29l10 11 6 -16" fill="#ffb847"/>
+            <path d="M246 52 Q262 46 273 55 L274 49 283 51 285 46 290 54 Q304 40 319 48 Q308 49 304 61 Q290 58 282 72 Q269 61 261 66 Q258 55 246 52" fill="#443555"/>
+            <use href="#pumpkin" transform="translate(135 129) scale(.72) rotate(-8)"/>
+            <use href="#pumpkin" transform="translate(204 110) scale(1.43) rotate(5)"/>
+            <use href="#pumpkin" transform="translate(286 123) rotate(8)"/>
+            <path d="M360 106 Q348 68 371 65 Q394 64 391 97 L399 112 383 108 374 119 363 110 350 113Z" stroke="#432d51" stroke-width="3" fill="#fff0df"/>
+            <path d="M368 84v3 M380 82v3" stroke="#432d51" stroke-width="4"/>
+            <use href="#spark" x="33" y="75"/><use href="#spark" x="183" y="23"/><use href="#spark" x="339" y="77"/>
+          </g>
+        </g>
+      </svg>
+      <h2 id="letter-title"></h2>
+      <div class="paper-lines">
+        <p id="letter-greeting"></p>
+        <p id="letter-wish" hidden></p>
+      </div>
+      <p class="signature">来自 <bdi id="letter-name"></bdi><span id="letter-stamp" aria-hidden="true"></span></p>
+    </dialog>
+    <dialog id="studio" aria-labelledby="studio-title">
+      <div class="heading"><h2 id="studio-title">遇见你的伙伴</h2><button type="button" id="close" aria-label="关闭">×</button></div>
+      <!-- Inline so drawing the starter sprites is origin-clean even on file://. -->
+      <div hidden aria-hidden="true">
+        <img data-kind="octo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHcAAABVCAYAAABzXXu3AAABJUlEQVR4nO3cUQqCQBRAUY0244pcSmtoKa3I5RR9R0EDSV7O+RWR4TL+PJ15GrRd1vvovXxnud7macBp5CaOQdwwccPEDRM3TNwwccPEDRM3TNwwccPEDRM3TNwwccPEDTvv/cDlent7bbus09Etf7Q+OzdM3DBxw8QNEzdM3DBxw8QNEzdM3DBxw8QNEzdM3DBxw8QNm/0h32XnhokbJm6YuGHihokbJm6YuGHihokbJm6YuGHihokbJm6YuGFDx6s/GfLvxzH4vPBaDhM3TNwwccPEDRM3TNwwccPEDRM3TNwwccPEDRM3TNyw897D5U9D/tGh9D/ZBtf3i48f7NwwccPEDRM3TNwwccPEDRM3TNwwccPEDRM3TNwwccPEDRN36noAQNAdUG/6/YwAAAAASUVORK5CYII=" alt="">
+        <img data-kind="cat" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAPCAYAAADtc08vAAABVUlEQVR42o2ToU/DQBTGfxsQxP6CyW0O1TMLadXMWZoJ3MLATtGEzCzAkhnMUEVD5glTJDVTJQSxQy0zEBIEs3MQxCGaNtd2TXjq3ve+77t3fX1ghGW72rJdzYYoqpVNgjfsIxxJlmjZrhaOxBv2c7VtM2kvpiAP4jQhCkfSkoL2Yso400HK4H4vErekoCUFs0DRkiJTX6YMtsz2AWaB4uNtRa1RpdaopnKA798KsHO5+lwOcx3Et3eau0neae4zefmhKMpZYHxxxX+wjQbtxbSQuKlm2a5OPaHSPUR1o/NpdwDA9e0I9XgegcZT4tGWTCAhFsTJ6BkVBgB4wz6zQKUNhCMBGHxNcuJRtZOcVRggHIkKg8jAHCOAc+dR930A3ns9wqNxMmLT5PXpoZSbwixQiRig7vuJMP6pYnHui+r1XOv1XMeLk8WOz24Kl61w40xsk/gPwZGj1YOQaKMAAAAASUVORK5CYII=" alt="">
+        <img data-kind="bird" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAPCAYAAADUFP50AAAA9ElEQVR42mNkwAMM0xz+w9jnZx1gRJZjwaXIMM3hf1U6RG3bzP8YhrIgc+AKGSCGwDSg28bAwMDAiMtp8hffM2w4eZERlzcwJALM9f9jU4huCAu6pvVLNCAcyXgI/XwhAwMDA0NgDMN/ZM2MWDXhAIExN+A2M+FSgI+PVePvQ9htQxdnQQ8QVjsGhvV2GgyrS88xhLoLMTAwMDBESX5j2LD5HAMDAxciVInxGzY/smw4eZExMIYBonnPAwaG2HpMHdCQxfAjRDM0ABY3Ymrc8wDFNowEgCvyCSaAKMlvDAwMDAxhG27DFa0KUP3PwMDAsAHNIABs8mLNkJGOyQAAAABJRU5ErkJggg==" alt="">
+        <img data-kind="frog" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAPCAYAAADtc08vAAAA10lEQVR42pWTMQqDQBBFn+IdkkJIm06QBAL2CXgOU3sOy62T3hsIgbQBISJYplNIk1NsKmXVXVmnmz9//uzM7MDEgjiUQRxKW3xGyttM5m02IptwAFcn9Px0VhiAo1YBOKSnIViJEhPWFLUzCARxKFWSjVWipClqx52CNomLM1gS0cU81VHb2Ij3iPhLj+jaHARE55PuvqMEk4nOJ9Jtoa9wj67axOR1Gw3Q+A/W2CDQFLVju4W++myIPSFZsQXjTUxvwXRIni75cd4DsC1qAHr/AlJ9PsAf9o5qsqYIoEoAAAAASUVORK5CYII=" alt="">
+        <img data-kind="penguin" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAPCAYAAADtc08vAAAA1UlEQVR42mNkwALULH3/YxO/dXwzI7oYCzaNyfWd2PQzzG1k+I9uECOyZlwaMQ0qhxvChK65zI6NocyODUMTsnhyfSfctUzYbFB3LiRKDCMMYODm3n5MF2ARw2kAAwMDw8OWYhS+fE0vVnVM+AJLPoyXQT6MF2+AsiAHUtehX1htlK/BDNC52FyALfSxxQaGF24d38yIK5RxxRJKOqAaULP0/f//2x28GD2fMGIz5GQSJDAFU3cyMjAwMLyf7f6fgYGBwXweG0aGYsKlGRs4mfQLI6cCAMDOZ8Mt86BJAAAAAElFTkSuQmCC" alt="">
+        <img data-kind="ghost" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAPCAYAAADtc08vAAAAr0lEQVR42mNkwAL8vbP/YxPfuHUqI7oYCzaN85dPwaafITGS4T8ugxj8vbP/v/v0nyiM4UJSNKMbwoTpzBwczs/BKsfEQCFgQRfAFYC4xFEM4Dp0kiF8+mKsGmDOX5kZy/DNzhy7Ad/szBnmI0n2VExlYGBgYCjpyIYb+A2XC7gOnUQxGaYRG+A6dBIzENE14wPIaimOBSZcaYAYNkoYJEbmMGzcOpUROb0TYlMFAACHyZ60hmrrxwAAAABJRU5ErkJggg==" alt="">
+        <img data-kind="pig" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAeCAYAAABNChwpAAACKElEQVR42mNkQANhBpb/kfmrLhxnZKAhYGIYYMCC7vOVa1shAq+/QuiMtv/EhAR6yBEbgoMnBOAA6vN3e08yMDAwMKxsyYaI1zD8x2cQRsi9+YiiD1dIDL4QuDNjNQpfSF8D1Yc4Qozh+jOI/jW7UEMGLQTRQ2LwhYBKiBuEoSmF3acwAItjNCCkKofCD6+ZyjCo0wAjPP/D4grmc3QfowMcIUCszwdhGhDhR/G5Q1wdAwMDA8OBRU3YdcLUQwFcfV8xAwMDA8P0UGeYFDz1HwwLRSlL7FetZqRbCMAstwu1Z7ALtYeLMaHEKYF4JQUI6WvAyxAYsAu1Z2AMzWFkDM1hhDmChRjDbs5Zi1dePSWYrNBAdcDV6yiKYHF/c85aBvVYW4jghec4HQhPKwdP4LT40OqDDOjpgLg0cOE5A8OF5wwVi3bAhZDZxAD7VasZ7VetZoRFxaHVB9FCQFuTOpGPYc4+hmw1GYZsNUQihFluv2o1I1Fp4OPLNwz84iIMHXEecDEY++PLN0S5C5bokC1HCYF3F2+g1H6wHKGeEsxwoGcug+SrD1gNfv7hA4NDSTJGDoKZhxz/yBbjbpBgAQ4lybhzABH6p956grNIZkGS+M/AwMAwHa0dwCDKjd90tDoD5vPM1XuHWF2AHhIrYSEgLIDfBGhLCAaI9fkgbhWj5wq0+h2jNQxtR6Cn+qHXM0JPC9oCnJAye/cxvHGq3cNJUV9ywEMAALm75RibjgnQAAAAAElFTkSuQmCC" alt="">
+        <img data-kind="santa" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHcAAAB4CAYAAADIb21fAAABj0lEQVR42u3dMU4CQRSA4TfEE3gEQ4MJlNpzBQpLvIVn8BZYUnAFey0sJMHG2NIRb7B2drPIBJfd5fvaLcjun5m84LCm4GA3w+sqd+3l/fnon3c7mWavvX5uUu7aQKr+EldcxEVcxEVcxBWXPkkeQRz8LVSb+IbKtoy4iIuBqpND0+Lqsujz7r92Rx+arFzbMuIiLqd3cc5DU+lgVOdt+100iJUOW1aubRlxERcDVWsHo6bVDluRv3d/8rMtIy7i0uGBqu8DjpWLuIiLuPxVavoVAERjr1Swcm3LiIu4iIu4iCsu4hK9/pXfx8Nd5fE1Y/S49Cs/xBUXcQmH0n/NV+vstafZuPMPtE33Z+XalhEXcREXcRFXXMRFXMRFXMRFXHERF3ERF3HZKzlcbuUiLuIiLuIirriIi7iIi7iIi7jiEt5DRXgPFbZlxEVccREXcREXcREXccVFXMRFXMRFXMQVl/CvZ2LvmZ+6s1elZ4XapPT+/uNMmpVrW0ZcxEVcxEVccREXcREXcREXcc/BD4bcRZ8JP7Q7AAAAAElFTkSuQmCC" alt="">
+        <img data-kind="ghost-shiny" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAPCAYAAADtc08vAAAArUlEQVR42mNkwAJyYx3/YxOfvHg/I7oYCzaNkyYtZ8AOIv/jMoghN9bx///3L4jCGC4kRTO6IUzoLsnLi8Tq+Ly8SKxyTAwUAhZ0AVwBiEscxYAFfGcYziX0YtUAc77RgmKGhE8m2A1I+GTCkICkccaiUgYGBgaGjLhuhIGfcLhgAd8ZFJNhGrGBBXxnMAMRXTM+gKyW4lhgwpUGiGGjhEFeXiQ0jSOnd/xsqgAAtaec5mas7NIAAAAASUVORK5CYII=" alt="">
+        <img data-kind="santa-shiny" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHcAAAB4CAYAAADIb21fAAABkUlEQVR42u3dMU4CQRSA4TfE6C0ojQWdseAKUHIJ6TgKHVzCEq5gQewsDOXeAhrs7BbCZFlnl+9rtyDsn5m8rMOagquNnienumubz03jnzcdT2uvfe+3qe7aQKr+EldcxEVcxEVcxBWXPkluQVz9FKoknlDZlhEXcTFQdXJoqj5WWZ83nM0bH5qsXNsy4iIu/+/hnoem3MHonOPPLmsQyx22rFzbMuIiLuEJVamD0S0GqseXt2j6yZY/+dmWERdxie4+oWp7wKm0snIRV1zEpVCp7VcAEK29UsHKtS0jLuIiLuIirriIS/T6DNXrtjq5fe34mgz9yg9xxUVcwq/8/hwW77XXnpbrzt/Qkr6flWtbRlzERVzERVxxERdxERdxERdxxUVcxEVcxOWi5HC5lYu4iIu4iIu44iIu4iIu4iIu4opLeA8V4T1U2JYRF3HFRVzERVzERVzEFRdxERdxERdxEVdcwr+eiYtnfs6dvco9K1SS3O93izNpVq5tGXERF3ERF3HFRVzERVzERVzEvQe/BP9MV06U3DcAAAAASUVORK5CYII=" alt="">
+        <img data-kind="octo-shiny" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHcAAABVCAYAAABzXXu3AAAA6ElEQVR42u3c0Q2CMBCA4TvjEE7hAE5jHMw4jQM4hVMAE8jDJTZX8n3vhJSf9qXQjKLr/bsGQ3xel6xcd/LojktccREXcREXcRFXXMRFXMRFXMRFXHGZ2nn0DZf34/ebdntO/0A7jc/MtSwjLuIiLuIirriIi7iIi7iIi7jiIi49pT/kzVzERVzERVzEFRdxERdxERdxEVdcxEVcxspwDH44Bh/LMuIiLuIirriIi7iIi7iIi7jiIi7iErMfg7+3uby3yV/dlO6kOr5/fPxg5lqWERdxERdxEVdcxEVcxEVcxEVccRGXnjahoR0hrnnWrQAAAABJRU5ErkJggg==" alt="">
+        <img data-kind="cat-shiny" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAPCAYAAADtc08vAAABTklEQVR42o2TLWzCUBSFPwhJHbipzVa9ZKJ6ciFtMjESRAOCLKiZhSYolixLNkVS3CRBjFQgF6ionK4gqcJuCjcFqDfBYO/1Z9lR7557z839eRcUCNORwnQkOSjyldWAab+DJwzSgcJ0pCcMpv1OxldRjUG3yjMuHgE+v4GeMLBsl0G3CkO9glK6AhVxGGDZrsa1hhOS1aKktaCK4zAgDgMALNvV7EM1ahuV9FAs22XdbrL+sc/aTU5eZxShnCZawwn/4XITDLrVwsA8nzAdqbVwt63Dsg7A08N+JvePE0bLOWwBZpnValsYLef8hY9WAz/ZATDtd4jDQE/gCQOAm5eLjHh8+358+8kOTxj4yW6fIP0Hzq8+iWo9AC6/RizfTo8rVpMkq0Ups4U4DI5igKjW0/6FKs5MNNpIGW2kPBxOmhs3rguPrfDiVC5P/A3GC55lZDzuxQAAAABJRU5ErkJggg==" alt="">
+        <img data-kind="bird-shiny" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAPCAYAAADUFP50AAAA6ElEQVR42mNkwAOylTP+w9hT785gRJZjwaUoWznj/7qv+QwMDAwMQdwTMQxlQebAFGYrM/xH1oBuGwMDAwMjLqcdZH7EcOXWNkZc3sCQ0FHz+o9NIbohjOiafiZtZWBgYGCotoWItR6G0OzzvFE0M2LThAsga2bCpQAfH6tGJj/stqGLs6AHyL9NDAw/k7Yy3JbZzMAg5wsRlMlgYDi3mUEHOXCI8Rs2P7JcubWNUWee9/+fSVsZblsxMCxgxtQAC1kMP165tY0RFgAJfzEV3bbCEx34Ih9bAkAFSzb9Z1iy6T9BMQYGBgAf5GDFDk1sVQAAAABJRU5ErkJggg==" alt="">
+        <img data-kind="frog-shiny" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAPCAYAAADtc08vAAAAz0lEQVR42mNgQAM6al7/ddS8/hMrjqHodcnt/69LbqMoxiXOwMDAwITNoOs3lxIlxsDAwMCIbAsDAwPDNHUzuGTWzVMMuMSu3NrGCDdAR83rP7IiYkDWzVMMV25tY2RCFyRGI94wwGcINjkWZA6yNxJeoipcII4qj+GCFf71GBqQMTJAVosSCzAb+ErqsXrhU08jSgDiTAekALgBV25tYyQ2FmC2o3gBV2LCFgvIBuDME+h5AVdGYsGmmU19FYRzi4eBgYGBAcbXYQj7j247ADvjaca+R+h1AAAAAElFTkSuQmCC" alt="">
+        <img data-kind="penguin-shiny" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAPCAYAAADtc08vAAAAx0lEQVR42mNkwAJ01Lz+YxO/cmsbI7oYCzaNW3epYdPP4O3G8B/dIEZkzbg0Yhp0C24IE7rmf+/6Gf6968fQhCy+dZca3LVM2GzwjfAmSgwjDGBg84qtDP/eoYsxEG8AAwMDg3ncGxT+yUUiWNUx4Qssn/ciDD7vRfAGKAtyIDEJFWK1sZZBBCNAGRi8MV2ALfSxxQaGF67c2saIK5RxxRJKOqAEMCGnc2JcgWw7A66MJMvy+78sy294hoLxcWUyrJqxGYDNEACoCGUBs5kXLwAAAABJRU5ErkJggg==" alt="">
+        <img data-kind="star" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArUlEQVR42mNgwAP0tIP+62kH/WcgB+hpB/3/fz3u///rcaQbAtf84xoEk2IIimaoCygzhIBmRnSNxFhw6eo6RgwD9LSD/lf1rSXKhW1FwXBDmHApIEYMpwGkABZsglV9axnC5eJRBXF4jwWXySsfLSTeBdhCH90F6AbqaQf9v3R1HSOjnnbQ/4slRQwrpawZ2oqCGQjFRFtRMAOyeoxMgysD4VLDgp4wSE1IFAMA2wSCWCwTLMwAAAAASUVORK5CYII=" alt="">
+      </div>
+      <p id="trait"></p>
+      <div class="workbench">
+        <div id="preview"><canvas id="portrait" width="32" height="32" aria-label="32 × 32 像素画布"></canvas></div>
+        <div>
+          <div id="editor" hidden>
+            <button class="small-btn" id="browse">选择图片</button><input id="file" hidden type="file" accept="image/png,image/jpeg,image/webp">
+            <div class="tools"><input type="color" id="color" value="#df7047" aria-label="画笔颜色"><button id="erase" aria-pressed="false">橡皮</button><button id="undo">撤销</button></div>
+          </div>
+          <label for="nickname">给它取个名字</label><input id="nickname" maxlength="12" placeholder="最多 12 个字" autocomplete="off">
+        </div>
+      </div>
+      <p id="studio-note" role="status"></p>
+      <div class="submit"><button id="cancel" class="small-btn">先逛逛</button><button class="ink-btn" id="adopt" disabled>领养它 ♥</button></div>
+    </dialog>
+  </main>
+</body>
+</html>

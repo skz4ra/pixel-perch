@@ -1,0 +1,37 @@
+{
+  "name": "pixel-perch",
+  "displayName": "Pixel Perch · 宠物谷",
+  "description": "带你领养的像素伙伴到 Ducc 输入框上。支持宠物谷召唤、本地伙伴文件、拖动、点击小跳和长按蓄力弹跳。",
+  "version": "1.0.6",
+  "publisher": "skz4ra",
+  "license": "MIT",
+  "keywords": ["idev", "ducc", "pixel", "pet", "companion"],
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other"],
+  "extensionKind": ["ui"],
+  "activationEvents": ["onStartupFinished", "onUri"],
+  "main": "./extension.js",
+  "icon": "icon.png",
+  "contributes": {
+    "commands": [
+      { "command": "pixelPerch.import", "title": "Pixel Perch: 导入伙伴" }
+    ],
+    "configuration": {
+      "title": "Pixel Perch",
+      "properties": {
+        "pixelPerch.horizontalOffset": {
+          "type": "integer",
+          "scope": "application",
+          "default": 0,
+          "minimum": -4096,
+          "maximum": 4096,
+          "description": "水平偏移（逻辑像素）：0 居中，负数向左，正数向右。自动避开按钮并限制在输入框内。"
+        }
+      }
+    }
+  },
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": false },
+    "virtualWorkspaces": { "supported": true }
+  }
+}
